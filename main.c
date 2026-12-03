@@ -2,10 +2,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
+#include <locale.h>
 
 #define X_MIN          5.0
 #define X_MAX          70.0
@@ -22,6 +19,7 @@
 #define K_LOW          2.0
 #define B_LOW          10.0
 #define DIV_MID        7.0
+#define B_MID          45.0
 #define K_HIGH         3.0
 #define B_HIGH         55.0
 
@@ -52,14 +50,10 @@
 #define DEFAULT_INPUT  "input.txt"
 #define OUTPUT_FILE    "output.txt"
 
-int setup_console(void);
 double calculate_q(double x);
 int check_control(double q, double q0, double dq_max);
 int parse_and_validate_line(const char* line, double* x);
-int configure_parameters(int mode, double custom_q0, double custom_dq, double* q0, double* dq_max);
 int run_self_tests(void);
-
-int compute_statistics(int count);
 
 int main(void) {
     double q0 = Q0_DEFAULT;
@@ -87,7 +81,7 @@ int main(void) {
     int parse_res = 0;
     int state = 0;
 
-    setup_console();
+    setlocale(LC_CTYPE, "");
 
     printf("[ПРОГРАММА: ИНИЦИАЛИЗАЦИЯ]\n");
     printf("=============================================================\n");
@@ -117,25 +111,23 @@ int main(void) {
 
     printf("2. Пороги контроля (1 - стандартные Q0=%.1f, dQ=%.1f; 2 - задать вручную): ",
         Q0_DEFAULT, DQ_DEFAULT);
-    if (scanf("%d", &param_mode) != 1) {
+    if (scanf("%d", &param_mode) != 1 || (param_mode != 1 && param_mode != 2)) {
         fprintf(stderr, "Ошибка ввода режима параметров!\n");
         return 1;
     }
     if (param_mode == 2) {
         printf("   Введите целевое Q0 [%.1f..%.1f]: ", Q0_LIMIT_MIN, Q0_LIMIT_MAX);
-        if (scanf("%lf", &user_q0) != 1) {
-            fprintf(stderr, "Ошибка ввода Q0!\n");
+        if (scanf("%lf", &user_q0) != 1 || user_q0 < Q0_LIMIT_MIN || user_q0 > Q0_LIMIT_MAX) {
+            fprintf(stderr, "Ошибка: недопустимое значение Q0!\n");
             return 1;
         }
         printf("   Введите допуск dQ_max [%.1f..%.1f]: ", DQ_LIMIT_MIN, DQ_LIMIT_MAX);
-        if (scanf("%lf", &user_dq) != 1) {
-            fprintf(stderr, "Ошибка ввода dQ_max!\n");
+        if (scanf("%lf", &user_dq) != 1 || user_dq < DQ_LIMIT_MIN || user_dq > DQ_LIMIT_MAX) {
+            fprintf(stderr, "Ошибка: недопустимое значение dQ_max!\n");
             return 1;
         }
-    }
-    if (configure_parameters(param_mode, user_q0, user_dq, &q0, &dq_max) != 0) {
-        fprintf(stderr, "Ошибка: заданы недопустимые значения параметров контроля!\n");
-        return 1;
+        q0 = user_q0;
+        dq_max = user_dq;
     }
 
     printf("3. Режим вывода в консоль (1 - все измерения, 2 - только предупреждения и тревоги): ");
@@ -143,7 +135,6 @@ int main(void) {
         fprintf(stderr, "Ошибка ввода режима отображения!\n");
         return 1;
     }
-
     in_file = fopen(input_path, "r");
     if (in_file == NULL) {
         perror("Ошибка открытия входного файла");
@@ -156,7 +147,6 @@ int main(void) {
         fclose(in_file);
         return 1;
     }
-
     printf("\n[ПРОГРАММА: РАБОТА] Потоковая обработка файла '%s'...\n", input_path);
     printf("Параметры: Q0 = %.2f | dQ_max = %.2f | Лимит измерений N = %d\n", q0, dq_max, N_MEASURES);
     printf("-------------------------------------------------------------\n");
@@ -188,7 +178,6 @@ int main(void) {
             fprintf(out_file, "Строка %2d | X = %6.2f | ОШИБКА ОДЗ\n", line_num, x);
             continue;
         }
-
         q = calculate_q(x);
         state = check_control(q, q0, dq_max);
         valid_count = valid_count + 1;
@@ -215,7 +204,6 @@ int main(void) {
     if (non_empty_lines == 0) {
         printf("Предупреждение: входной файл '%s' пуст или не содержит данных!\n", input_path);
     }
-
     printf("-------------------------------------------------------------\n");
     printf("[ПРОГРАММА: КОНЕЦ (ОСТАНОВ)]\n");
     printf("Достигнут конец обработки. Успешно: %d | Ошибок в записях: %d\n",
@@ -224,17 +212,6 @@ int main(void) {
 
     return 0;
 }
-
-int setup_console(void) {
-#ifdef _WIN32
-    SetConsoleOutputCP(65001);
-    SetConsoleCP(65001);
-    return 1;
-#else
-    return 0;
-#endif
-}
-
 int parse_and_validate_line(const char* line, double* x) {
     char extra = '\0';
     int items = 0;
@@ -258,19 +235,17 @@ int parse_and_validate_line(const char* line, double* x) {
     }
     return PARSE_OK;
 }
-
 double calculate_q(double x) {
     if (x < X_NORM_LO) {
         return K_LOW * (x - X_NORM_LO) + B_LOW;
     }
     else if (x <= X_NORM_HI) {
-        return pow(x - X_CENTER, 2.0) / DIV_MID + Q0_DEFAULT;
+        return pow(x - X_CENTER, 2.0) / DIV_MID + B_MID;
     }
     else {
         return K_HIGH * sqrt(x - X_NORM_HI + 1.0) + B_HIGH;
     }
 }
-
 int check_control(double q, double q0, double dq_max) {
     double diff = fabs(q - q0);
 
@@ -284,28 +259,6 @@ int check_control(double q, double q0, double dq_max) {
         return STATE_ALARM;
     }
 }
-
-int configure_parameters(int mode, double custom_q0, double custom_dq, double* q0, double* dq_max) {
-    if (q0 == NULL || dq_max == NULL) {
-        return -1;
-    }
-    if (mode == 1) {
-        *q0 = Q0_DEFAULT;
-        *dq_max = DQ_DEFAULT;
-        return 0;
-    }
-    if (mode == 2) {
-        if (custom_q0 < Q0_LIMIT_MIN || custom_q0 > Q0_LIMIT_MAX ||
-            custom_dq < DQ_LIMIT_MIN || custom_dq > DQ_LIMIT_MAX) {
-            return -1;
-        }
-        *q0 = custom_q0;
-        *dq_max = custom_dq;
-        return 0;
-    }
-    return -1;
-}
-
 int run_self_tests(void) {
     int passed = 0;
     double q1 = calculate_q(TEST_X1);
@@ -322,9 +275,4 @@ int run_self_tests(void) {
         passed = passed + 1;
     }
     return passed;
-}
-
-int compute_statistics(int count) {
-    (void)count;
-    return 0;
 }
