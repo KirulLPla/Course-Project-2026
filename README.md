@@ -103,6 +103,10 @@ $$Q(X) =
 Достигнут конец обработки. Успешно: 6 | Ошибок в записях: 2
 Полный отчет сохранен в файл 'output.txt'.
 ```
+#### Графическое отображение в терминале при выполении программы
+<img width="865" height="462" alt="Screenshot 2026-12-11 123943" src="https://github.com/user-attachments/assets/41096a3e-9fae-47e4-a38f-19b9ffae472a" />
+<img width="657" height="184" alt="Screenshot 2026-12-11 124034" src="https://github.com/user-attachments/assets/3edfc268-f092-4de4-bbdb-63eb0e5131f8" />
+
 #### Содержание информации в файле output.txt:
 <img width="581" height="179" alt="image" src="https://github.com/user-attachments/assets/6ab6cff8-b6dd-4311-abd7-5fb971f3bd39" />
 
