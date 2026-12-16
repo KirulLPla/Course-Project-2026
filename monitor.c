@@ -2,6 +2,11 @@
 #include <math.h>
 #include <string.h>
 
+/**
+ * @brief Вычисляет показатель расхода продукта Q(X) по кусочной модели (Вариант 11).
+ * @param x Входное значение расхода продукта.
+ * @return Рассчитанное значение показателя Q(X).
+ */
 double calculate_q(double x) {
     if (x < X_NORM_LO) {
         return K_LOW * (x - X_NORM_LO) + B_LOW;
@@ -14,6 +19,13 @@ double calculate_q(double x) {
     }
 }
 
+/**
+ * @brief Определяет состояние технологического процесса по отклонению Q от Q0.
+ * @param q Текущее значение показателя Q.
+ * @param q0 Целевое базовое значение Q0.
+ * @param dq_max Допустимое отклонение от Q0.
+ * @return Состояние процесса (STATE_NORMAL, STATE_WARNING или STATE_ALARM).
+ */
 ProcessState check_control(double q, double q0, double dq_max) {
     double diff = fabs(q - q0);
 
@@ -28,6 +40,12 @@ ProcessState check_control(double q, double q0, double dq_max) {
     }
 }
 
+/**
+ * @brief Разбирает строку входного потока и проверяет принадлежность X области допустимых значений.
+ * @param line Входная текстовая строка.
+ * @param x Указатель для записи считанного значения X.
+ * @return Код результата разбора (PARSE_OK, PARSE_EMPTY, PARSE_FORMAT, PARSE_RANGE).
+ */
 int parse_and_validate_line(const char* line, double* x) {
     char extra = '\0';
     int items = 0;
@@ -49,6 +67,10 @@ int parse_and_validate_line(const char* line, double* x) {
     return PARSE_OK;
 }
 
+/**
+ * @brief Выполняет самопроверку математической модели Q(X) и логики контроля.
+ * @return 1, если все контрольные тесты пройдены, иначе 0.
+ */
 int run_self_tests(void) {
     static const struct {
         double x;
@@ -72,6 +94,12 @@ int run_self_tests(void) {
     return (passed == TESTS_TOTAL) ? 1 : 0;
 }
 
+/**
+ * @brief Открывает входной поток (файл по указанному пути или стандартный ввод stdin).
+ * @param path Путь к файлу или строка "-" для чтения из stdin.
+ * @param use_stdin Выходной флаг: 1, если используется stdin, иначе 0.
+ * @return Указатель на открытый поток FILE* или NULL при ошибке открытия.
+ */
 static FILE* open_input_stream(const char* path, int* use_stdin) {
     FILE* stream = NULL;
 
@@ -89,6 +117,13 @@ static FILE* open_input_stream(const char* path, int* use_stdin) {
     return stream;
 }
 
+/**
+ * @brief Выводит сообщение об ошибке формата или выхода за ОДЗ в stderr и выходной файл.
+ * @param out_file Указатель на открытый выходной файл протокола.
+ * @param line_num Номер текущей строки во входном потоке.
+ * @param parse_res Код ошибки разбора (PARSE_FORMAT или PARSE_RANGE).
+ * @param x Считанное значение X (актуально при ошибке ОДЗ).
+ */
 static void report_error(FILE* out_file, int line_num, int parse_res, double x) {
     if (parse_res == PARSE_FORMAT) {
         fprintf(stderr, "Строка %2d | ОШИБКА ФОРМАТА: некорректная запись в потоке\n", line_num);
@@ -101,6 +136,16 @@ static void report_error(FILE* out_file, int line_num, int parse_res, double x) 
     }
 }
 
+/**
+ * @brief Форматирует и записывает результат одного корректного измерения в указанный поток.
+ * @param out Поток вывода (stdout или выходной файл).
+ * @param line_num Номер строки во входном потоке.
+ * @param x Значение входного параметра X.
+ * @param q Рассчитанное значение показателя Q(X).
+ * @param state Определённое состояние процесса.
+ * @param diff Модуль отклонения |Q - Q0|.
+ * @param dq_max Допустимое отклонение от Q0.
+ */
 static void print_measurement(FILE* out, int line_num, double x, double q,
     ProcessState state, double diff, double dq_max) {
     if (state == STATE_NORMAL) {
@@ -121,6 +166,15 @@ static void print_measurement(FILE* out, int line_num, double x, double q,
     }
 }
 
+/**
+ * @brief Выполняет потоковую обработку измерений из файла или stdin и формирует выходной отчёт.
+ * @param input_path Путь к входному файлу или "-" для чтения из stdin.
+ * @param q0 Целевое базовое значение Q0.
+ * @param dq_max Допустимое отклонение от Q0.
+ * @param max_measures Максимальное количество корректных измерений N.
+ * @param view_mode Режим вывода в консоль (все или только отклонения).
+ * @return Структура StreamResult со счётчиками обработанных записей и статусом.
+ */
 StreamResult process_stream(const char* input_path, double q0, double dq_max,
     int max_measures, ViewMode view_mode) {
     StreamResult res = { 0, 0, -1 };
