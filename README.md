@@ -121,6 +121,8 @@ $$Q(X) =
 
 <img width="829" height="942" alt="Блок-схема 2 drawio (1)" src="https://github.com/user-attachments/assets/8720eaba-76be-4316-aab9-ce8dfb6173ed" />
 
+## 3. Блок-схема алгоритма работы программы 
+<img width="889" height="727" alt="Блок-схема drawio (3)" src="https://github.com/user-attachments/assets/c8c6d09d-a24e-4e49-9208-ec513ce0b064" />
 
 ## О разработчике
 * **Выполнил:** Студент 1 курса ВГТУ, группа бИЦТ-262
