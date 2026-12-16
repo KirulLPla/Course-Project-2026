@@ -59,14 +59,45 @@ typedef struct {
     int status;
 } StreamResult;
 
+/**
+ * @brief Вычисляет показатель расхода продукта Q(X) по кусочной модели (Вариант 11).
+ * @param x Входное значение расхода продукта.
+ * @return Рассчитанное значение показателя Q(X).
+ */
 double calculate_q(double x);
 
+/**
+ * @brief Определяет состояние технологического процесса по отклонению Q от Q0.
+ * @param q Текущее значение показателя Q.
+ * @param q0 Целевое базовое значение Q0.
+ * @param dq_max Допустимое отклонение от Q0.
+ * @return Состояние процесса (STATE_NORMAL, STATE_WARNING или STATE_ALARM).
+ */
 ProcessState check_control(double q, double q0, double dq_max);
 
+/**
+ * @brief Разбирает строку входного потока и проверяет принадлежность X области допустимых значений.
+ * @param line Входная текстовая строка.
+ * @param x Указатель для записи считанного значения X.
+ * @return Код результата разбора (PARSE_OK, PARSE_EMPTY, PARSE_FORMAT, PARSE_RANGE).
+ */
 int parse_and_validate_line(const char* line, double* x);
 
+/**
+ * @brief Выполняет самопроверку математической модели Q(X) и логики контроля.
+ * @return 1, если все контрольные тесты пройдены, иначе 0.
+ */
 int run_self_tests(void);
 
+/**
+ * @brief Выполняет потоковую обработку измерений из файла или stdin и формирует выходной отчёт.
+ * @param input_path Путь к входному файлу или "-" для чтения из stdin.
+ * @param q0 Целевое базовое значение Q0.
+ * @param dq_max Допустимое отклонение от Q0.
+ * @param max_measures Максимальное количество корректных измерений N.
+ * @param view_mode Режим вывода в консоль (все или только отклонения).
+ * @return Структура StreamResult со счётчиками обработанных записей и статусом.
+ */
 StreamResult process_stream(const char* input_path, double q0, double dq_max,
     int max_measures, ViewMode view_mode);
 
