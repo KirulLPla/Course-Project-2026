@@ -1,26 +1,26 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <string.h>
 #include <locale.h>
 #include "monitor.h"
-
-static void print_greeting(void);
-
-static void print_summary(int valid_count, int error_count);
 
 int main(void) {
     char input_path[PATH_BUF_SIZE] = DEFAULT_INPUT;
     double q0 = Q0_DEFAULT;
     double dq_max = DQ_DEFAULT;
     int max_measures = N_DEFAULT;
-    int view_mode = 1;
+    ViewMode view_mode = VIEW_ALL;
+    int raw_mode = 1;
     int menu_choice = -1;
-    int valid_count = 0;
-    int error_count = 0;
     int ch = 0;
+    StreamResult stream_res = { 0, 0, 0 };
 
     setlocale(LC_CTYPE, "");
-    print_greeting();
+
+    printf("[ПРОГРАММА: ИНИЦИАЛИЗАЦИЯ]\n");
+    printf("==========================================================================\n");
+    printf("Система мониторинга расхода продукта в реакторе (Вариант 11)\n");
+    printf("Назначение: расчёт показателя Q(X), контроль отклонений и анализ потока.\n");
+    printf("==========================================================================\n\n");
 
     if (!run_self_tests()) {
         fprintf(stderr, "Критическая ошибка: самопроверка модели Q(X) не пройдена!\n");
@@ -34,7 +34,7 @@ int main(void) {
         printf("Текущие настройки: источник='%s', Q0=%.2f, dQ=%.2f, N=%d, вывод=%s\n",
             (strcmp(input_path, "-") == 0) ? "stdin" : input_path,
             q0, dq_max, max_measures,
-            (view_mode == 1) ? "все" : "только отклонения");
+            (view_mode == VIEW_ALL) ? "все" : "только отклонения");
         printf("1. Задать источник данных (имя файла или '-' для stdin)\n");
         printf("2. Настроить пороги контроля (Q0, dQ_max) и лимит N\n");
         printf("3. Выбрать режим вывода в консоль (1 - все, 2 - отклонения)\n");
@@ -88,20 +88,24 @@ int main(void) {
         }
         else if (menu_choice == 3) {
             printf("Режим вывода (1 - все измерения, 2 - только предупреждения и тревоги): ");
-            if (scanf("%d", &view_mode) != 1 || (view_mode != 1 && view_mode != 2)) {
+            if (scanf("%d", &raw_mode) != 1 || (raw_mode != VIEW_ALL && raw_mode != VIEW_DEVIATIONS)) {
                 fprintf(stderr, "Ошибка: неверный режим, установлен режим 1.\n");
-                view_mode = 1;
+                view_mode = VIEW_ALL;
+            }
+            else {
+                view_mode = (ViewMode)raw_mode;
             }
             while ((ch = getchar()) != '\n' && ch != EOF) {
             }
         }
         else if (menu_choice == 4) {
-            if (process_stream(input_path, q0, dq_max, max_measures, view_mode,
-                &valid_count, &error_count) == 0) {
-                if (compute_statistics(valid_count) != 0) {
-                    fprintf(stderr, "Предупреждение: ошибка расчёта статистики.\n");
-                }
-                print_summary(valid_count, error_count);
+            stream_res = process_stream(input_path, q0, dq_max, max_measures, view_mode);
+            if (stream_res.status == 0) {
+                printf("--------------------------------------------------------------------------\n");
+                printf("[ПРОГРАММА: КОНЕЦ (ОСТАНОВ)]\n");
+                printf("Достигнут конец обработки. Успешно: %d | Ошибок в записях: %d\n",
+                    stream_res.valid, stream_res.errors);
+                printf("Полный отчет сохранен в файл '%s'.\n", OUTPUT_FILE);
             }
         }
         else if (menu_choice == 0) {
@@ -113,20 +117,4 @@ int main(void) {
     }
 
     return 0;
-}
-
-static void print_greeting(void) {
-    printf("[ПРОГРАММА: ИНИЦИАЛИЗАЦИЯ]\n");
-    printf("==========================================================================\n");
-    printf("Система мониторинга расхода продукта в реакторе (Вариант 11)\n");
-    printf("Назначение: расчёт показателя Q(X), контроль отклонений и анализ потока.\n");
-    printf("==========================================================================\n\n");
-}
-
-static void print_summary(int valid_count, int error_count) {
-    printf("--------------------------------------------------------------------------\n");
-    printf("[ПРОГРАММА: КОНЕЦ (ОСТАНОВ)]\n");
-    printf("Достигнут конец обработки. Успешно: %d | Ошибок в записях: %d\n",
-        valid_count, error_count);
-    printf("Полный отчет сохранен в файл '%s'.\n", OUTPUT_FILE);
 }
