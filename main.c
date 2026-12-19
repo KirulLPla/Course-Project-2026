@@ -1,3 +1,7 @@
+#ifndef _CRT_SECURE_NO_WARNINGS
+#define _CRT_SECURE_NO_WARNINGS
+#endif
+
 #include <stdio.h>
 #include <string.h>
 #include <locale.h>
@@ -9,9 +13,8 @@ int main(void) {
     double dq_max = DQ_DEFAULT;
     int max_measures = N_DEFAULT;
     ViewMode view_mode = VIEW_ALL;
-    int raw_mode = 1;
     int menu_choice = -1;
-    int ch = 0;
+    int scan_res = 0;
     StreamResult stream_res = { 0, 0, 0 };
 
     setlocale(LC_CTYPE, "");
@@ -42,14 +45,18 @@ int main(void) {
         printf("0. Выход\n");
         printf("Выберите пункт меню: ");
 
-        if (scanf("%d", &menu_choice) != 1) {
-            fprintf(stderr, "Ошибка ввода пункта меню! Ожидается число.\n");
-            while ((ch = getchar()) != '\n' && ch != EOF) {
+        scan_res = scanf("%d", &menu_choice);
+        if (scan_res == EOF) {
+            printf("\nЗавершение работы программы (EOF).\n");
+            break;
+        }
+        if (scan_res != 1) {
+            if (scanf("%*[^\n]") == EOF) {
+                /* Достигнут конец потока */
             }
+            fprintf(stderr, "Ошибка ввода пункта меню! Ожидается число.\n");
             menu_choice = -1;
             continue;
-        }
-        while ((ch = getchar()) != '\n' && ch != EOF) {
         }
 
         if (menu_choice == 1) {
@@ -58,45 +65,16 @@ int main(void) {
                 fprintf(stderr, "Ошибка чтения имени источника!\n");
                 strcpy(input_path, DEFAULT_INPUT);
             }
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
         }
         else if (menu_choice == 2) {
-            printf("Введите целевое Q0 [%.1f..%.1f]: ", Q0_LIMIT_MIN, Q0_LIMIT_MAX);
-            if (scanf("%lf", &q0) != 1 || q0 < Q0_LIMIT_MIN || q0 > Q0_LIMIT_MAX) {
-                fprintf(stderr, "Ошибка: недопустимое Q0, возвращено %.1f\n", Q0_DEFAULT);
-                q0 = Q0_DEFAULT;
-            }
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            printf("Введите допуск dQ_max [%.1f..%.1f]: ", DQ_LIMIT_MIN, DQ_LIMIT_MAX);
-            if (scanf("%lf", &dq_max) != 1 || dq_max < DQ_LIMIT_MIN || dq_max > DQ_LIMIT_MAX) {
-                fprintf(stderr, "Ошибка: недопустимое dQ_max, возвращено %.1f\n", DQ_DEFAULT);
-                dq_max = DQ_DEFAULT;
-            }
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            printf("Введите лимит измерений N [%d..%d]: ", N_LIMIT_MIN, N_LIMIT_MAX);
-            if (scanf("%d", &max_measures) != 1 || max_measures < N_LIMIT_MIN || max_measures > N_LIMIT_MAX) {
-                fprintf(stderr, "Ошибка: недопустимое N, возвращено %d\n", N_DEFAULT);
-                max_measures = N_DEFAULT;
-            }
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
+            q0 = read_double_in_range("Введите целевое Q0", Q0_LIMIT_MIN, Q0_LIMIT_MAX, Q0_DEFAULT);
+            dq_max = read_double_in_range("Введите допуск dQ_max", DQ_LIMIT_MIN, DQ_LIMIT_MAX, DQ_DEFAULT);
+            max_measures = read_int_in_range("Введите лимит измерений N", N_LIMIT_MIN, N_LIMIT_MAX, N_DEFAULT);
         }
         else if (menu_choice == 3) {
-            printf("Режим вывода (1 - все измерения, 2 - только предупреждения и тревоги): ");
-            if (scanf("%d", &raw_mode) != 1 || (raw_mode != VIEW_ALL && raw_mode != VIEW_DEVIATIONS)) {
-                fprintf(stderr, "Ошибка: неверный режим, установлен режим 1.\n");
-                view_mode = VIEW_ALL;
-            }
-            else {
-                view_mode = (ViewMode)raw_mode;
-            }
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
+            view_mode = (ViewMode)read_int_in_range(
+                "Режим вывода (1 - все измерения, 2 - только отклонения)",
+                VIEW_ALL, VIEW_DEVIATIONS, VIEW_ALL);
         }
         else if (menu_choice == 4) {
             stream_res = process_stream(input_path, q0, dq_max, max_measures, view_mode);
