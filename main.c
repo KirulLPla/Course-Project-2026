@@ -16,8 +16,9 @@ int main(void) {
     ViewMode view_mode = VIEW_ALL;
     int menu_choice = -1;
     int scan_res = 0;
-    StreamResult stream_res = { 0, 0, 0 };
-    static double q_values[N_LIMIT_MAX];
+    StreamResult stream_res = { 0, 0, 0, 0 };
+    StatsResult stats = { 0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0 };
+    double q_values[N_LIMIT_MAX] = { 0 };
     int q_count = 0;
 
     setlocale(LC_CTYPE, "");
@@ -45,8 +46,8 @@ int main(void) {
         printf("1. Задать источник данных (имя файла или '-' для stdin)\n");
         printf("2. Настроить пороги контроля (Q0, dQ_max) и лимит N\n");
         printf("3. Выбрать режим вывода в консоль (1 - все, 2 - отклонения)\n");
-        printf("4. Запустить потоковую обработку\n");
-        printf("5. Рассчитать статистику по накопленным значениям Q[]\n");
+        printf("4. Запустить потоковую обработку (со статистикой в консоль и отчёт)\n");
+        printf("5. Повторно вывести статистику по накопленным значениям Q[]\n");
         printf("0. Выход\n");
         printf("Выберите пункт меню: ");
 
@@ -85,7 +86,7 @@ int main(void) {
             stream_res = process_stream(input_path, q0, dq_max, max_measures,
                 view_mode, q_values, N_LIMIT_MAX);
             if (stream_res.status == 0) {
-                q_count = stream_res.valid;
+                q_count = stream_res.stored;
                 printf("--------------------------------------------------------------------------\n");
                 printf("[ПРОГРАММА: КОНЕЦ (ОСТАНОВ)]\n");
                 printf("Достигнут конец обработки. Успешно: %d | Ошибок в записях: %d\n",
@@ -94,24 +95,14 @@ int main(void) {
             }
         }
         else if (menu_choice == 5) {
-            StatsResult st;
-            int start_idx = STATS_SLICE_START;
-            int end_idx = STATS_SLICE_END;
-
             if (q_count <= 0) {
                 fprintf(stderr, "Ошибка: массив Q[] пуст. Сначала запустите потоковую обработку (пункт 4).\n");
-                continue;
             }
-            if (q_count < STATS_SLICE_END) {
-                printf("Примечание: накоплено %d измерений (меньше требуемых %d для среза Q[%d..%d]).\n",
-                    q_count, STATS_SLICE_END, STATS_SLICE_START, STATS_SLICE_END);
-                printf("Расчёт выполняется по всем доступным измерениям Q[1..%d].\n", q_count);
-                start_idx = 1;
-                end_idx = q_count;
+            else {
+                stats = compute_variant_stats(q_values, q_count);
+                print_stats(stdout, stats);
+                printf("Результаты также сохранены в '%s' при запуске обработки.\n", OUTPUT_FILE);
             }
-
-            st = analyze_q_slice(q_values, q_count, start_idx, end_idx);
-            print_stats_report(stdout, st, start_idx, end_idx);
         }
         else if (menu_choice == 0) {
             printf("Завершение работы программы.\n");
