@@ -151,9 +151,17 @@ $$Q(X) =
 Полный отчет сохранен в файл 'output.txt'.
 ```
 #### Графическое отображение в терминале при выполении программы
-
+<img width="644" height="432" alt="image" src="https://github.com/user-attachments/assets/db10b2cb-140b-4291-a3db-14a47c18d476" />
+<img width="600" height="362" alt="image" src="https://github.com/user-attachments/assets/eefd4cf1-bf60-48ef-84ff-a8a6b4f816d5" />
+<img width="590" height="419" alt="image" src="https://github.com/user-attachments/assets/48b25f75-6e62-46d1-85c4-c04c61748833" />
+<img width="649" height="423" alt="image" src="https://github.com/user-attachments/assets/4685937a-5af2-417f-b817-4fd107edab5b" />
+<img width="657" height="425" alt="image" src="https://github.com/user-attachments/assets/0081f53d-1739-482d-b0ac-0460976ceb33" />
+<img width="613" height="425" alt="image" src="https://github.com/user-attachments/assets/78405111-5318-4de0-b295-85a8c067a015" />
 
 #### Содержание информации в файле output.txt:
+<img width="545" height="414" alt="image" src="https://github.com/user-attachments/assets/ba4430fa-7e98-480b-a68e-09847ecaa896" />
+<img width="546" height="401" alt="image" src="https://github.com/user-attachments/assets/c1abcf67-e969-4559-988e-f35a035214f6" />
+<img width="575" height="209" alt="image" src="https://github.com/user-attachments/assets/77a16dda-50e4-4121-8c81-c6b700e801ff" />
 
 
 
@@ -168,7 +176,13 @@ $$Q(X) =
 <img width="829" height="942" alt="Блок-схема 2 drawio (1)" src="https://github.com/user-attachments/assets/8720eaba-76be-4316-aab9-ce8dfb6173ed" />
 
 ## 3. Блок-схема алгоритма работы программы 
-<img width="889" height="727" alt="Блок-схема drawio (3)" src="https://github.com/user-attachments/assets/c8c6d09d-a24e-4e49-9208-ec513ce0b064" />
+<img width="1635" height="1098" alt="Диаграмма без названия drawio (1)" src="https://github.com/user-attachments/assets/c589896f-0579-431b-b687-2e79fcbd7483" />
+
+
+## 4. Блок-схема для stats
+<img width="1320" height="960" alt="Диаграмма без названия drawio (2)" src="https://github.com/user-attachments/assets/6e070549-a720-41b9-b121-b36854f6ac5e" />
+
+
 
 ## О разработчике
 * **Выполнил:** Студент 1 курса ВГТУ, группа бИЦТ-262
