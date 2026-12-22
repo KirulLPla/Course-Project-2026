@@ -59,6 +59,7 @@ typedef struct {
 
 typedef struct {
     int valid;
+    int stored;
     int errors;
     int status;
 } StreamResult;
@@ -80,7 +81,7 @@ double calculate_q(double x);
 ProcessState check_control(double q, double q0, double dq_max);
 
 /**
- * @brief Считывает очередное значение X из потока через scanf/fscanf и проверяет ОДЗ.
+ * @brief Считывает очередное значение X из потока через fscanf и проверяет ОДЗ.
  * @param stream Открытый поток ввода (файл или stdin).
  * @return Структура ParseResult с кодом результата и считанным значением X.
  */
@@ -135,15 +136,17 @@ double read_double_in_range(const char* prompt, double min_val, double max_val,
 int read_int_in_range(const char* prompt, int min_val, int max_val, int default_val);
 
 /**
- * @brief Выполняет потоковую обработку измерений из файла или stdin и формирует выходной отчёт.
+ * @brief Выполняет потоковую обработку, накопление Q[] и вывод статистики в консоль и отчёт.
  * @param input_path Путь к входному файлу или "-" для чтения из stdin.
  * @param q0 Целевое базовое значение Q0.
  * @param dq_max Допустимое отклонение от Q0.
  * @param max_measures Максимальное количество корректных измерений N.
  * @param view_mode Режим вывода в консоль (все или только отклонения).
- * @return Структура StreamResult со счётчиками обработанных записей и статусом.
+ * @param q_values Указатель на массив для накопления корректных значений Q.
+ * @param q_capacity Вместимость массива q_values.
+ * @return Структура StreamResult со счётчиками обработанных/сохранённых записей и статусом.
  */
 StreamResult process_stream(const char* input_path, double q0, double dq_max,
-    int max_measures, ViewMode view_mode);
+    int max_measures, ViewMode view_mode, double* q_values, int q_capacity);
 
 #endif
