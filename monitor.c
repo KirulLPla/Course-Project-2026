@@ -3,6 +3,7 @@
 #endif
 
 #include "monitor.h"
+#include "stats.h"
 #include <math.h>
 #include <string.h>
 
@@ -45,7 +46,7 @@ ProcessState check_control(double q, double q0, double dq_max) {
 }
 
 /**
- * @brief Считывает очередное значение X из потока через scanf/fscanf и проверяет ОДЗ.
+ * @brief Считывает очередное значение X из потока через fscanf и проверяет ОДЗ.
  * @param stream Открытый поток ввода (файл или stdin).
  * @return Структура ParseResult с кодом результата и считанным значением X.
  */
@@ -84,7 +85,7 @@ ParseResult read_and_validate_value(FILE* stream) {
  * @return 1, если все контрольные тесты пройдены, иначе 0.
  */
 int run_self_tests(void) {
-    static const struct {
+    const struct {
         double x;
         double expected_q;
         ProcessState expected_state;
@@ -113,6 +114,11 @@ int run_self_tests(void) {
  */
 FILE* open_input_stream(const char* path) {
     FILE* stream = NULL;
+
+    if (path == NULL) {
+        fprintf(stderr, "Ошибка: не задан путь к источнику данных.\n");
+        return NULL;
+    }
 
     if (strcmp(path, "-") == 0 || path[0] == '\0') {
         fprintf(stderr, "Ожидание ввода из stdin (вводите X, Ctrl+Z / Ctrl+D для завершения)...\n");
@@ -221,17 +227,19 @@ int read_int_in_range(const char* prompt, int min_val, int max_val, int default_
 }
 
 /**
- * @brief Выполняет потоковую обработку измерений из файла или stdin и формирует выходной отчёт.
+ * @brief Выполняет потоковую обработку, накопление Q[] и вывод статистики в консоль и отчёт.
  * @param input_path Путь к входному файлу или "-" для чтения из stdin.
  * @param q0 Целевое базовое значение Q0.
  * @param dq_max Допустимое отклонение от Q0.
  * @param max_measures Максимальное количество корректных измерений N.
  * @param view_mode Режим вывода в консоль (все или только отклонения).
- * @return Структура StreamResult со счётчиками обработанных записей и статусом.
+ * @param q_values Указатель на массив для накопления корректных значений Q.
+ * @param q_capacity Вместимость массива q_values.
+ * @return Структура StreamResult со счётчиками обработанных/сохранённых записей и статусом.
  */
 StreamResult process_stream(const char* input_path, double q0, double dq_max,
-    int max_measures, ViewMode view_mode) {
-    StreamResult res = { 0, 0, -1 };
+    int max_measures, ViewMode view_mode, double* q_values, int q_capacity) {
+    StreamResult res = { 0, 0, 0, -1 };
     FILE* in_file = NULL;
     FILE* out_file = NULL;
     const char* source_label = NULL;
@@ -241,6 +249,7 @@ StreamResult process_stream(const char* input_path, double q0, double dq_max,
     double diff = 0.0;
     ParseResult parsed = { PARSE_EOF, 0.0 };
     ProcessState state = STATE_NORMAL;
+    StatsResult stats = { 0.0, 0.0, 0.0, 0.0, 0, 0, 0, 0 };
 
     if (input_path == NULL) {
         return res;
@@ -287,6 +296,7 @@ StreamResult process_stream(const char* input_path, double q0, double dq_max,
         q = calculate_q(parsed.value);
         state = check_control(q, q0, dq_max);
         diff = fabs(q - q0);
+        res.stored = accumulate_q(q, q_values, res.stored, q_capacity);
         res.valid = res.valid + 1;
 
         if (view_mode == VIEW_ALL || state != STATE_NORMAL) {
@@ -298,6 +308,11 @@ StreamResult process_stream(const char* input_path, double q0, double dq_max,
     if (record_num == 0) {
         fprintf(stderr, "Предупреждение: входной поток '%s' пуст или не содержит данных!\n", source_label);
         fprintf(out_file, "Предупреждение: входной поток не содержит данных.\n");
+    }
+    else if (res.stored > 0) {
+        stats = compute_variant_stats(q_values, res.stored);
+        print_stats(stdout, stats);
+        print_stats(out_file, stats);
     }
 
     if (!use_stdin) {
