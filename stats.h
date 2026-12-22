@@ -11,14 +11,14 @@
  * @brief Результат статистического анализа среза массива Q[].
  */
 typedef struct {
-    double mean;       /**< Среднее арифметическое */
-    double min;        /**< Минимальное значение */
-    double max;        /**< Максимальное значение */
-    double range;      /**< Размах (max - min) */
-    int count;         /**< Количество обработанных элементов */
-    int start_index;   /**< Начальный номер элемента среза (1-based) */
-    int end_index;     /**< Конечный номер элемента среза (1-based) */
-    int is_valid;      /**< Флаг успешности расчёта (1 — успех, 0 — ошибка/пустой набор) */
+    double mean;      
+    double min;        
+    double max;        
+    double range;      
+    int count;         
+    int start_index;   
+    int end_index;     
+    int is_valid;      
 } StatsResult;
 
 /**
