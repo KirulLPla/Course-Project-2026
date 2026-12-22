@@ -6,6 +6,7 @@
 #include <string.h>
 #include <locale.h>
 #include "monitor.h"
+#include "stats.h"
 
 int main(void) {
     char input_path[PATH_BUF_SIZE] = DEFAULT_INPUT;
@@ -16,6 +17,8 @@ int main(void) {
     int menu_choice = -1;
     int scan_res = 0;
     StreamResult stream_res = { 0, 0, 0 };
+    static double q_values[N_LIMIT_MAX];
+    int q_count = 0;
 
     setlocale(LC_CTYPE, "");
 
@@ -25,11 +28,11 @@ int main(void) {
     printf("Назначение: расчёт показателя Q(X), контроль отклонений и анализ потока.\n");
     printf("==========================================================================\n\n");
 
-    if (!run_self_tests()) {
-        fprintf(stderr, "Критическая ошибка: самопроверка модели Q(X) не пройдена!\n");
+    if (!run_self_tests() || !run_stats_self_tests()) {
+        fprintf(stderr, "Критическая ошибка: самопроверка модели или статистики не пройдена!\n");
         return 1;
     }
-    printf("[Самоконтроль] Базовые тесты модели (%d из %d): ПРОЙДЕНЫ\n",
+    printf("[Самоконтроль] Базовые тесты модели (%d из %d) и статистики: ПРОЙДЕНЫ\n",
         TESTS_TOTAL, TESTS_TOTAL);
 
     while (menu_choice != 0) {
@@ -38,10 +41,12 @@ int main(void) {
             (strcmp(input_path, "-") == 0) ? "stdin" : input_path,
             q0, dq_max, max_measures,
             (view_mode == VIEW_ALL) ? "все" : "только отклонения");
+        printf("Накоплено корректных измерений Q[]: %d\n", q_count);
         printf("1. Задать источник данных (имя файла или '-' для stdin)\n");
         printf("2. Настроить пороги контроля (Q0, dQ_max) и лимит N\n");
         printf("3. Выбрать режим вывода в консоль (1 - все, 2 - отклонения)\n");
         printf("4. Запустить потоковую обработку\n");
+        printf("5. Рассчитать статистику по накопленным значениям Q[]\n");
         printf("0. Выход\n");
         printf("Выберите пункт меню: ");
 
@@ -77,8 +82,10 @@ int main(void) {
                 VIEW_ALL, VIEW_DEVIATIONS, VIEW_ALL);
         }
         else if (menu_choice == 4) {
-            stream_res = process_stream(input_path, q0, dq_max, max_measures, view_mode);
+            stream_res = process_stream(input_path, q0, dq_max, max_measures,
+                view_mode, q_values, N_LIMIT_MAX);
             if (stream_res.status == 0) {
+                q_count = stream_res.valid;
                 printf("--------------------------------------------------------------------------\n");
                 printf("[ПРОГРАММА: КОНЕЦ (ОСТАНОВ)]\n");
                 printf("Достигнут конец обработки. Успешно: %d | Ошибок в записях: %d\n",
@@ -86,11 +93,31 @@ int main(void) {
                 printf("Полный отчет сохранен в файл '%s'.\n", OUTPUT_FILE);
             }
         }
+        else if (menu_choice == 5) {
+            StatsResult st;
+            int start_idx = STATS_SLICE_START;
+            int end_idx = STATS_SLICE_END;
+
+            if (q_count <= 0) {
+                fprintf(stderr, "Ошибка: массив Q[] пуст. Сначала запустите потоковую обработку (пункт 4).\n");
+                continue;
+            }
+            if (q_count < STATS_SLICE_END) {
+                printf("Примечание: накоплено %d измерений (меньше требуемых %d для среза Q[%d..%d]).\n",
+                    q_count, STATS_SLICE_END, STATS_SLICE_START, STATS_SLICE_END);
+                printf("Расчёт выполняется по всем доступным измерениям Q[1..%d].\n", q_count);
+                start_idx = 1;
+                end_idx = q_count;
+            }
+
+            st = analyze_q_slice(q_values, q_count, start_idx, end_idx);
+            print_stats_report(stdout, st, start_idx, end_idx);
+        }
         else if (menu_choice == 0) {
             printf("Завершение работы программы.\n");
         }
         else {
-            fprintf(stderr, "Неизвестный пункт меню. Выберите от 0 до 4.\n");
+            fprintf(stderr, "Неизвестный пункт меню. Выберите от 0 до 5.\n");
         }
     }
 
